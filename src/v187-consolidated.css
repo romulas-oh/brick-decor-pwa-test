@@ -1,0 +1,26 @@
+/* v0.18.7: Restore the intended 22px inset for the quotation items toolbar.
+   An older !important margin declaration had overridden the newer modal CSS. */
+#v182_scope_host .v182ScopeEditor > .v182ItemsToolbar {
+  box-sizing: border-box;
+  margin-left: 22px !important;
+  margin-right: 22px !important;
+  max-width: calc(100% - 44px);
+  gap: 14px !important;
+}
+#v182_scope_host .v182ScopeEditor > .v182ItemsToolbar > button { margin-right: 0 !important; }
+.v187BillingSummary { margin: 0 0 14px; }
+.v187BillingGrid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
+.v187BillingMetric { border:1px solid #e5ded2;border-radius:12px;padding:12px;background:#fff;min-width:0; }
+.v187BillingMetric span { display:block;font-size:12px;color:#667085; }
+.v187BillingMetric strong { display:block;font-size:19px;margin-top:5px;overflow-wrap:anywhere; }
+.v187BillingHint { margin-top:8px;color:#6b7280;font-size:12px; }
+.v187InvoiceForm { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }
+.v187InvoiceForm .field { min-width:0; }
+.v187InvoiceForm .v187Full { grid-column:1/-1; }
+.v187InvoicePanel { margin:12px 0;padding:13px;border:1px solid #e5ded2;border-radius:12px;background:#fbfaf7; }
+.v187InvoiceFoot { display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px; }
+@media(max-width:700px){ .v187BillingGrid{grid-template-columns:repeat(2,minmax(0,1fr))} .v187InvoiceForm{grid-template-columns:minmax(0,1fr)} }
+@media(max-width:620px){
+  #v182_scope_host .v182ScopeEditor > .v182ItemsToolbar { margin-left:14px!important;margin-right:14px!important;max-width:calc(100% - 28px); }
+  .v187BillingGrid{grid-template-columns:minmax(0,1fr)}
+}
