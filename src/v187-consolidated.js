@@ -79,7 +79,7 @@
     // (not a fixed S$1,000) to calculate the remaining first 10%.
     const billedDeposit=(S.invoices||[]).filter(i=>i.p===quote.p && i.paymentStageKey==='deposit' && !fin.isVoided(i))
       .reduce((sum,i)=>sum+Number(i.amount||0),0);
-    const depositBasis=billedDeposit>0?billedDeposit:1000;
+    const depositBasis=billedDeposit>0?billedDeposit:(total<1000?total*Number(legacy[0]?.pct||10)/100:1000);
     let planned;
     try { planned=fin.plan(total,legacy.map(x=>Number(x.pct)),depositBasis); }
     catch(error){ console.warn('Payment setup requires correction in Company Master:',error.message);return legacy; }
@@ -115,7 +115,7 @@
     if(!chosen.length){
       const totals=fin.invoiceTotals(invoices,0);
       return `<section class="v187BillingSummary"><h3>Case Deposit & Collection Summary</h3>
-        <div class="v187BillingHint"><b>Quotation not yet sent.</b> A S$1,000 deposit invoice can be issued for any open case. The contract balance will be calculated after the quotation is confirmed.</div>
+        <div class="v187BillingHint"><b>Quotation not yet sent.</b> An initial deposit invoice (S$1,000 default; amount editable) can be issued for any open case. The contract balance will be calculated after the quotation is confirmed.</div>
         <div class="v187BillingGrid">${stat('Deposit / Case Invoices',totals.invoiced)}${stat('Payments Received',totals.received)}${stat('Outstanding Invoices',totals.outstanding)}</div>
         <div class="v187BillingHint">The deposit is part of the eventual contract, not an extra charge. This preview is stored in the current browser.</div></section>`;
     }
