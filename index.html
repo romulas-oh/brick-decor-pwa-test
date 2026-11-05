@@ -83,7 +83,7 @@ html,body{max-width:100%;overflow-x:hidden}.content{min-width:0}.card,.soft,.bar
 </head><body><div id="app"></div><div id="modal" class="modal"><div class="box"><div id="mb"></div></div></div><div id="toast" class="toast"></div><script>
 const $=id=>document.getElementById(id),money=n=>'$'+Number(n||0).toLocaleString('en-SG',{minimumFractionDigits:2,maximumFractionDigits:2}),money0=n=>'$'+Number(n||0).toLocaleString('en-SG',{maximumFractionDigits:0}),today=()=>new Date().toISOString().slice(0,10),uid=p=>p+'-'+Math.random().toString(36).slice(2,8).toUpperCase(),days=(a,b=today())=>a?Math.floor((new Date(b)-new Date(a))/(86400000)):0,esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 const NAV=[['dashboard','Dashboard'],['notifications','Notifications'],['companies','Companies'],['cases','Clients / Cases'],['quotation','Quotation'],['projects','Project Costing'],['invoices','Invoices & Payments'],['po','PO / Supplier Aging'],['profit','Profit & Commission'],['master','Master Data'],['users','Users & Access']];
-const PERMS=['Create Case','View Own Open Cases','View Closed Cases','View All Projects','Create Quotation','Edit Quotation','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice','Override Supplier Approval','Make Supplier Payment','Submit Case Closure','View Own Approved Commission','View All Commission','Approve Commission','Manage Master Data','Manage Users'];
+const PERMS=['Create Case','View Own Open Cases','View Closed Cases','View All Projects','Create Quotation','Edit Quotation','Create Invoice','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice','Override Supplier Approval','Make Supplier Payment','Submit Case Closure','View Own Approved Commission','View All Commission','Approve Commission','Manage Master Data','Manage Users'];
 const seed={currentUser:'U1',settings:{normal:30,max:40,payPct:30,followDays:10,templates:['Standard Detailed Quotation','Simple Lump Sum Quotation','Premium Presentation Quotation'],rates:{carpenter:80,installer:60,technician:55}},companies:[
 {id:'CO1',short:'BDC',name:'Brick & Decor (Central) Pte Ltd',uen:'202242361M',gst:'GST',gstRate:9,addr:'26 Sin Ming Lane #01-113, Midview City S(573971)',email:'enquiry@brickndecor.com.sg',phone:'8482 9049',bank:'OCBC : 595-171604-001',paynow:'202242361M',prefix:'BDC',logo:'assets/brick-decor-central.jpeg'},
 {id:'CO2',short:'BDW',name:'BD Werks Pte Ltd',uen:'202411448N',gst:'NON GST',gstRate:0,addr:'26 Sin Ming Lane #01-112, Midview City S(573971)',email:'enquiry@brickndecor.com.sg',phone:'8482 9049',bank:'OCBC : 596-503052-001',paynow:'202242361M',prefix:'BDW',logo:'assets/bd-werks.png'},
@@ -1376,7 +1376,7 @@ async function v11LoadProfile(){
   const uid=V11_SESSION?.user?.id;if(!uid)throw new Error('Authenticated user ID is missing.');
   const rows=await v11RestSelect('profiles',`select=id,email,name,role,permissions,active,can_view_closed_cases&id=eq.${encodeURIComponent(uid)}&limit=1`);if(!rows?.length)throw new Error('Staff profile is not ready. Refresh once and try again.');V11_PROFILE=rows[0];return V11_PROFILE;
 }
-function v11LocalPerms(role){if(role==='Superadmin')return PERMS.slice();if(role==='Admin')return PERMS.filter(x=>!['Approve Commission','Manage Users'].includes(x));if(role==='Accounts')return ['View All Projects','View Actual Cost','Approve Supplier Invoice','Make Supplier Payment'];if(role==='Project Manager')return ['View Own Open Cases','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice'];if(role==='ID / Salesperson')return ['Create Case','View Own Open Cases','Create Quotation','Edit Quotation','View Own Approved Commission'];return [];}
+function v11LocalPerms(role){if(role==='Superadmin')return PERMS.slice();if(role==='Admin')return PERMS.filter(x=>!['Approve Commission','Manage Users'].includes(x));if(role==='Accounts')return ['View All Projects','View Actual Cost','Approve Supplier Invoice','Make Supplier Payment','Create Invoice'];if(role==='Project Manager')return ['View Own Open Cases','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice'];if(role==='ID / Salesperson')return ['Create Case','View Own Open Cases','Create Quotation','Edit Quotation','View Own Approved Commission'];return [];}
 function v11InstallRuntimeUser(){
   if(!V11_PROFILE)return;const id='SB-'+V11_PROFILE.id,existing=S.users.find(u=>u.id===id),u={id,name:V11_PROFILE.name||V11_PROFILE.email||'Staff',role:V11_PROFILE.role,email:V11_PROFILE.email||'',co:V11_PROFILE.role==='Superadmin'?['ALL']:[],vis:V11_PROFILE.role==='Superadmin'?'All Projects':'Assigned Open Projects',closed:!!V11_PROFILE.can_view_closed_cases,commAll:V11_PROFILE.role==='Superadmin',perms:v11LocalPerms(V11_PROFILE.role)};if(existing)Object.assign(existing,u);else S.users.push(u);S.currentUser=id;save();
 }
@@ -2707,10 +2707,10 @@ async function v11Boot(){
   const v18DefaultCommission=role=>role==='Senior ID / Salesperson'?50:role==='ID / Salesperson'?40:0;
   const v18DefaultPerms=role=>{
     if(role==='Superadmin')return PERMS.slice();
-    if(role==='Admin')return ['Create Case','View Own Open Cases','View Closed Cases','View All Projects','Create Quotation','Edit Quotation','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice','Override Supplier Approval','Make Supplier Payment','Submit Case Closure','View All Commission','Manage Master Data'];
+    if(role==='Admin')return ['Create Case','View Own Open Cases','View Closed Cases','View All Projects','Create Quotation','Edit Quotation','Create Invoice','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice','Override Supplier Approval','Make Supplier Payment','Submit Case Closure','View All Commission','Manage Master Data'];
     if(role==='Senior ID / Salesperson'||role==='ID / Salesperson')return ['Create Case','View Own Open Cases','Create Quotation','Edit Quotation','View Own Approved Commission'];
     if(role==='Project Manager')return ['View Own Open Cases','View Actual Cost','Edit Actual Cost','Approve Supplier Invoice'];
-    if(role==='Accounts')return ['View All Projects','View Actual Cost','Approve Supplier Invoice','Make Supplier Payment'];
+    if(role==='Accounts')return ['View All Projects','View Actual Cost','Approve Supplier Invoice','Make Supplier Payment','Create Invoice'];
     if(role==='Viewer')return ['View Own Open Cases'];
     return [];
   };
@@ -3260,7 +3260,7 @@ async function v11Boot(){
 </script>
 
 <script src="./src/v185-scope-modal.js?v=0185"></script>
-<script src="./src/v186-auth-onboarding.js?v=0186"></script><script src="./src/v187-finance-core.js?v=01871"></script><script src="./src/v187-consolidated.js?v=01871"></script><script src="./src/v188-quotation-defaults.js?v=0188"></script>
+<script src="./src/v186-auth-onboarding.js?v=0186"></script><script src="./src/v187-finance-core.js?v=01871"></script><script src="./src/v187-consolidated.js?v=01871"></script><script src="./src/v188-quotation-defaults.js?v=0188"></script><script src="./src/v189-invoice-permissions.js?v=0189"></script>
 <script>if($('modal'))$('modal').onclick=e=>{if(e.target.id=='modal')closeModal()};
 Promise.resolve().then(()=>{if(typeof window.v186AuthLinkBoot!=='function'||!window.v186AuthLinkBoot())return v11Boot()}).catch(e=>{console.error('B&D startup failed',e);document.body.innerHTML=`<div class="v11Loading"><div><h2>Unable to start B&D</h2><p>${String(e?.message||e||'Unknown startup error')}</p><button class="btn p" onclick="location.reload()">Retry</button></div></div>`;});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker registration failed',e));

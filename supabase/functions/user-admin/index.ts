@@ -29,7 +29,7 @@ const ALLOWED_ROLES = new Set([
 
 const ALLOWED_PERMISSIONS = new Set([
   'Create Case','View Own Open Cases','View Closed Cases','View All Projects',
-  'Create Quotation','Edit Quotation','View Actual Cost','Edit Actual Cost',
+  'Create Quotation','Edit Quotation','Create Invoice','View Actual Cost','Edit Actual Cost',
   'Approve Supplier Invoice','Override Supplier Approval','Make Supplier Payment',
   'Submit Case Closure','View Own Approved Commission','View All Commission',
   'Approve Commission','Manage Master Data','Manage Users',
