@@ -3260,7 +3260,7 @@ async function v11Boot(){
 </script>
 
 <script src="./src/v185-scope-modal.js?v=0185"></script>
-<script src="./src/v186-auth-onboarding.js?v=0186"></script><script src="./src/v187-finance-core.js?v=01871"></script><script src="./src/v187-consolidated.js?v=01871"></script><script src="./src/v188-quotation-defaults.js?v=0188"></script><script src="./src/v189-invoice-permissions.js?v=0189"></script>
+<script src="./src/v186-auth-onboarding.js?v=0186"></script><script src="./src/v187-finance-core.js?v=01871"></script><script src="./src/v187-consolidated.js?v=01871"></script><script src="./src/v188-quotation-defaults.js?v=0188"></script><script src="./src/v189-invoice-permissions.js?v=0189"></script><script src="./src/v190-staff-auth.js?v=0190"></script>
 <script>if($('modal'))$('modal').onclick=e=>{if(e.target.id=='modal')closeModal()};
 Promise.resolve().then(()=>{if(typeof window.v186AuthLinkBoot!=='function'||!window.v186AuthLinkBoot())return v11Boot()}).catch(e=>{console.error('B&D startup failed',e);document.body.innerHTML=`<div class="v11Loading"><div><h2>Unable to start B&D</h2><p>${String(e?.message||e||'Unknown startup error')}</p><button class="btn p" onclick="location.reload()">Retry</button></div></div>`;});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('Service worker registration failed',e));

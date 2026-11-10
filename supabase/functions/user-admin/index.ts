@@ -172,9 +172,42 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'POST required' }, 405)
 
   try {
-    const caller = await requireSuperadmin(req)
-    const body = await req.json().catch(() => ({}))
-    const action = cleanText(body.action, 50).toLowerCase()
+      const body = await req.json().catch(() => ({}))
+      const action = cleanText(body.action, 50).toLowerCase()
+
+      // Authenticated staff self-service password change; no invitation/reset email.
+      // Old password verified by Supabase Auth. app_metadata may only be edited by service_role.
+      if (action === 'change_own_password') {
+        const token = (req.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '').trim()
+        if (!token) throw new Error('Authentication required')
+        const { data: callerData, error: callerError } = await admin.auth.getUser(token)
+        const signedIn = callerData?.user
+        if (callerError || !signedIn?.id || !signedIn.email) throw new Error('Invalid staff session')
+        const { data: profile, error: profileError } = await admin.from('profiles')
+          .select('id,email,role,active').eq('id', signedIn.id).single()
+        if (profileError || !profile?.active) throw new Error('Active staff account required')
+        const currentPassword = String(body.current_password || '')
+        const newPassword = String(body.new_password || '')
+        if (!currentPassword || newPassword.length < 12 || newPassword.length > 128 || currentPassword === newPassword) {
+          throw new Error('Enter your current password and a different new password (12–128 characters)')
+        }
+        const anonKey = Deno.env.get('SUPABASE_ANON_KEY')
+        if (!anonKey) throw new Error('Supabase public Auth key not configured on server')
+        const verifier = createClient(SUPABASE_URL, anonKey, { auth: { persistSession: false, autoRefreshToken: false } })
+        const { data: verified, error: verificationError } = await verifier.auth.signInWithPassword({
+          email: signedIn.email, password: currentPassword,
+        })
+        if (verificationError || verified.user?.id !== signedIn.id) throw new Error('Current password is incorrect')
+        const { error: updateError } = await admin.auth.admin.updateUserById(signedIn.id, {
+          password: newPassword,
+          app_metadata: { ...(signedIn.app_metadata || {}), bd_force_password_change: false },
+        })
+        if (updateError) throw updateError
+        await audit(signedIn, signedIn.id, signedIn.email, 'CHANGE_OWN_PASSWORD').catch(() => {})
+        return json({ ok: true, sign_out_required: true })
+      }
+
+      const caller = await requireSuperadmin(req)
 
     if (action === 'list') {
       return json({ ok: true, users: await listUsers() })
@@ -184,7 +217,7 @@ Deno.serve(async (req) => {
       const email = cleanText(body.email, 320).toLowerCase()
       const name = cleanText(body.name, 160)
       const role = cleanText(body.role, 80)
-      const mode = cleanText(body.mode || 'invite', 30)
+      const mode = cleanText(body.mode || 'temporary_password', 30)
       let permissions = cleanPermissions(body.permissions)
       let companyIds = cleanCompanyIds(body.company_ids)
       const canViewClosed = !!body.can_view_closed_cases
@@ -203,19 +236,18 @@ Deno.serve(async (req) => {
       let created: any
       if (mode === 'temporary_password') {
         const password = String(body.password || '')
-        if (password.length < 10) throw new Error('Temporary password must be at least 10 characters')
+        if (password.length < 12 || password.length > 128) throw new Error('Temporary password must be 12–128 characters')
         const { data, error } = await admin.auth.admin.createUser({
           email,
           password,
           email_confirm: true,
+          app_metadata: { bd_force_password_change: true },
           user_metadata: { name },
         })
         if (error) throw error
         created = data.user
       } else {
-        const { data, error } = await admin.auth.admin.inviteUserByEmail(email, { data: { name } })
-        if (error) throw error
-        created = data.user
+        throw new Error('Email invitations are disabled. Create staff with a temporary password.')
       }
       if (!created?.id) throw new Error('Supabase Auth user was not created')
 
@@ -275,6 +307,21 @@ Deno.serve(async (req) => {
       await audit(caller.authUser, targetId, target.email || '', 'UPDATE_USER', { role, company_ids: companyIds })
       return json({ ok: true })
     }
+
+      if (action === 'reset_staff_password') {
+        if (targetId === caller.authUser.id) throw new Error('Use My Profile to change your own password')
+        const password = String(body.password || '')
+        if (password.length < 12 || password.length > 128) throw new Error('Temporary password must be 12–128 characters')
+        const { data: authData, error: getError } = await admin.auth.admin.getUserById(targetId)
+        if (getError || !authData.user) throw new Error('Staff Auth account not found')
+        const { error: resetError } = await admin.auth.admin.updateUserById(targetId, {
+          password,
+          app_metadata: { ...(authData.user.app_metadata || {}), bd_force_password_change: true },
+        })
+        if (resetError) throw resetError
+        await audit(caller.authUser, targetId, target.email || '', 'RESET_TEMPORARY_PASSWORD').catch(() => {})
+        return json({ ok: true })
+      }
 
     if (action === 'deactivate') {
       if (targetId === caller.authUser.id) throw new Error('You cannot deactivate your own account')
