@@ -3100,19 +3100,61 @@ async function v11Boot(){
   window.v182LineTypeChanged=function(k){const p=$('v182_price_wrap_'+k),t=$('v182_type_'+k);if(p)p.style.display=t?.value==='Amount'?'block':'none';};
   window.v182PriceModeChanged=function(){const combined=$('v182_price_mode')?.value==='Combined Amount';document.querySelectorAll('.v182Individual').forEach(x=>x.style.display=combined?'none':'block');const b=$('v182_combined_box');if(b)b.style.display=combined?'grid':'none';if(!combined)document.querySelectorAll('.v182ScopeRow').forEach(r=>v182LineTypeChanged(r.dataset.key));};
   window.v182SaveScope=function(){
-    const q=S.quotes.find(x=>x.id===qDetail);if(!q||!V182_SCOPE)return;const sel=$('v182_section')?.value,section=sel==='__custom'?$('v182_custom_section')?.value.trim():sel,area=$('v182_area')?.value.trim(),mode=$('v182_price_mode')?.value||'Individual Amount';
+    const q=S.quotes.find(x=>x.id===qDetail);
+    if(!q||!V182_SCOPE)return;
+    const sel=$('v182_section')?.value;
+    const section=sel==='__custom'?$('v182_custom_section')?.value.trim():sel;
+    const area=$('v182_area')?.value.trim();
+    const mode=$('v182_price_mode')?.value||'Individual Amount';
     if(!section||!area)return toast('Work Section and Area / Location are required');
-    const rows=[...document.querySelectorAll('.v182ScopeRow')].map(r=>{const k=r.dataset.key;return {name:$('v182_item_'+k)?.value.trim()||'',desc:$('v182_desc_'+k)?.value.trim()||'',qty:+$('v182_qty_'+k)?.value||0,unit:$('v182_unit_'+k)?.value.trim()||'Lot',cost:+$('v182_cost_'+k)?.value||0,pricingType:$('v182_type_'+k)?.value||'Amount',price:+$('v182_price_'+k)?.value||0};}).filter(x=>x.name);
+    const rows=[...document.querySelectorAll('.v182ScopeRow')].map(r=>{
+      const k=r.dataset.key;
+      return {name:$('v182_item_'+k)?.value.trim()||'',desc:$('v182_desc_'+k)?.value.trim()||'',qty:+$('v182_qty_'+k)?.value||0,unit:$('v182_unit_'+k)?.value.trim()||'Lot',cost:+$('v182_cost_'+k)?.value||0,pricingType:$('v182_type_'+k)?.value||'Amount',price:+$('v182_price_'+k)?.value||0};
+    }).filter(x=>x.name);
     if(!rows.length)return toast('Add at least one Item / Service');
-    if(sel==='__custom'&&!S.settings.scopeSections.includes(section))S.settings.scopeSections.push(section);if(!S.settings.areaLocations.includes(area))S.settings.areaLocations.push(area);
-    if(V182_SCOPE.groupId)q.items=q.items.filter(i=>i.lumpGroupId!==V182_SCOPE.groupId);else if(V182_SCOPE.itemIndex>=0)q.items.splice(V182_SCOPE.itemIndex,1);
+
+    // Make the edit transactional in memory: build every new row before replacing anything.
+    // Display grouping uses first occurrence in q.items. Appending edited rows changes both
+    // item sequence and section/area sequence, even when the group itself was unchanged.
+    const before=(q.items||[]).slice();
+    const groupId=V182_SCOPE.groupId||'';
+    const itemIndex=Number.isInteger(V182_SCOPE.itemIndex)?V182_SCOPE.itemIndex:-1;
+    const editingGroup=!!groupId;
+    const editingItem=!editingGroup&&itemIndex>=0;
+    const matching=(item)=>item?.lumpGroupId===groupId;
+    const firstIndex=editingGroup?before.findIndex(matching):editingItem?itemIndex:before.length;
+    if(firstIndex<0||firstIndex>before.length||(editingItem&&!before[itemIndex]))return toast('Quotation item changed. Reopen the editor.');
+    const previous=editingGroup?before.filter(it=>matching(it)&&!it.isLumpCharge&&!String(it.pricingType||'').startsWith('Lump Sum:')):editingItem?[before[itemIndex]]:[];
+    // Preserve metadata such as sampleExcelRow/sampleTemplateVersion on the same source row.
+    // Never carry forward obsolete combined-charge fields when converting pricing methods.
+    const fields=new Set(['name','desc','qty','unit','cost','pricingType','price','custom','cat','area','section','lumpGroupId','lumpGroupLabel','lumpGroupAmount','lumpCost','isLumpCharge']);
     const known=n=>(S.settings.quotationServices||[]).some(x=>v182Norm(x.name)===v182Norm(n));
+    const enriched=(r,idx,extra={})=>{
+      const old=previous[idx];
+      const transferable=old&&(!editingGroup||previous.length===rows.length||old.name===r.name)?old:null;
+      const meta={};
+      if(transferable)for(const [k,v] of Object.entries(transferable))if(!fields.has(k))meta[k]=v;
+      return {...meta,...r,custom:!known(r.name),cat:section,area,section,...extra};
+    };
+    const replacement=[];
     if(mode==='Combined Amount'){
-      const amount=+$('v182_combined_amount')?.value||0,gid=V182_SCOPE.groupId||uid('LUMP'),label=$('v182_combined_label')?.value.trim()||`${area} - ${section}`,costTotal=rows.reduce((a,r)=>a+Number(r.qty||0)*Number(r.cost||0),0);
-      rows.forEach(r=>q.items.push({...r,custom:!known(r.name),cat:section,area,section,price:0,pricingType:`Included:${gid}`,lumpGroupId:gid,lumpGroupLabel:label,lumpGroupAmount:amount}));
-      q.items.push({custom:true,name:label,cat:section,desc:'',unit:'Lot',qty:1,cost:0,price:amount,area,section,pricingType:`Lump Sum:${gid}`,isLumpCharge:true,lumpGroupId:gid,lumpGroupLabel:label,lumpGroupAmount:amount,lumpCost:costTotal});
-    }else rows.forEach(r=>q.items.push({...r,custom:!known(r.name),cat:section,area,section}));
-    const returnY=v182ScrollTop();V182_SCOPE=null;document.getElementById('v182_scope_host')?.remove();save();toast(mode==='Combined Amount'?'Combined amount scope saved':'Quotation scope saved');show('quotation');v182RestoreScroll(returnY);
+      const amount=+$('v182_combined_amount')?.value||0;
+      const gid=groupId||uid('LUMP');
+      const label=$('v182_combined_label')?.value.trim()||(area+' - '+section);
+      const costTotal=rows.reduce((a,r)=>a+Number(r.qty||0)*Number(r.cost||0),0);
+      rows.forEach((r,n)=>replacement.push(enriched(r,n,{price:0,pricingType:'Included:'+gid,lumpGroupId:gid,lumpGroupLabel:label,lumpGroupAmount:amount})));
+      replacement.push({custom:true,name:label,cat:section,desc:'',unit:'Lot',qty:1,cost:0,price:amount,area,section,pricingType:'Lump Sum:'+gid,isLumpCharge:true,lumpGroupId:gid,lumpGroupLabel:label,lumpGroupAmount:amount,lumpCost:costTotal});
+    }else rows.forEach((r,n)=>replacement.push(enriched(r,n)));
+
+    const remaining=editingGroup?before.filter(it=>!matching(it)):editingItem?before.filter((_,n)=>n!==itemIndex):before;
+    // A group's first matching row is its insertion anchor. All group rows become contiguous.
+    const insertion=editingGroup?firstIndex:editingItem?itemIndex:remaining.length;
+    q.items=[...remaining.slice(0,insertion),...replacement,...remaining.slice(insertion)];
+    if(sel==='__custom'&&!S.settings.scopeSections.includes(section))S.settings.scopeSections.push(section);
+    if(!S.settings.areaLocations.includes(area))S.settings.areaLocations.push(area);
+    const returnY=v182ScrollTop();V182_SCOPE=null;
+    document.getElementById('v182_scope_host')?.remove();
+    save();toast(mode==='Combined Amount'?'Combined amount scope saved':'Quotation scope saved');show('quotation');v182RestoreScroll(returnY);
   };
 
   // ---------------------------------------------------------------------------
