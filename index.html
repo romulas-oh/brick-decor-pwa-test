@@ -1491,7 +1491,7 @@ async function v11RenderClientSign(token){
 }
 async function v11SubmitEsign(token){const name=document.getElementById('v10_sign_name')?.value.trim(),accepted=document.getElementById('v10_sign_accept')?.checked,canvas=document.getElementById('v10_sign_canvas'),btn=document.getElementById('v11_submit_sign');if(!name||!accepted||!v10SignatureDirty){alert('Please enter your full name, sign and tick the approval confirmation.');return;}try{if(btn){btn.disabled=true;btn.innerHTML='<span class="v11Spinner"></span>Submitting approval…'}const data=canvas.toDataURL('image/png'),r=await v11Rpc('submit_esign',{p_token:token,p_signed_by:name,p_signature_data:data,p_user_agent:navigator.userAgent||''},false);document.getElementById('v10ClientPage').innerHTML=`<div class="v10ClientShell"><div class="v10ClientPaper"><div class="goodbox"><h2>Thank you, ${esc(name)}.</h2>Your quotation has been electronically approved and returned securely to Brick & Decor.<br><span class="small">${esc(new Date(r.signed_at||Date.now()).toLocaleString())}</span></div></div></div>`;}catch(e){alert(e.message||'Unable to submit signature.');if(btn){btn.disabled=false;btn.textContent='Sign & Confirm Approval'}}}
 
-function v11RestoreAppBody(){document.body.innerHTML='<div id="app"></div><div id="modal" class="modal"><div class="box"><div id="mb"></div></div></div><div id="toast" class="toast"></div>';if($('modal'))$('modal').onclick=e=>{if(e.target.id==='modal')closeModal()};}
+function v11RestoreAppBody(){document.body.innerHTML='<div id="app"></div><div id="modal" class="modal"><div class="box"><div id="mb"></div></div></div><div id="toast" class="toast"></div>';/* Backdrop clicks deliberately do not dismiss the shared dialog. */}
 function v11StartApp(){v11RestoreAppBody();show('dashboard');v11FetchEsignStatuses(false);if(V11_POLL_TIMER)clearInterval(V11_POLL_TIMER);V11_POLL_TIMER=setInterval(()=>v11FetchEsignStatuses(true),20000);}
 async function v11Boot(){
   const token=new URLSearchParams(location.search).get('sign');if(token){await v11RenderClientSign(token);return;}
@@ -5410,7 +5410,7 @@ if(!NAV.some(n=>n[0]==='suppliers')){const i=NAV.findIndex(n=>n[0]==='po');NAV.s
 const baseLayout=layout;layout=function(){baseLayout.apply(this,arguments);const n=document.querySelector('.side .note');if(n)n.innerHTML='<b>v0.19.8 — Handover & Supplier Management</b><br>Local testing candidate.';};document.title='Brick & Decor PWA v0.19.8';
 })(typeof window==='undefined'?null:window);
 </script>
-<script>if($('modal'))$('modal').onclick=e=>{if(e.target.id=='modal')closeModal()};
+<script>/* Keep modal forms open on backdrop clicks. */
 </script><script data-bd198-source="src/v198-trial-master.js">
 /* BD198 trial-only private master import. FileReader / local storage only; no network. */
 (function(root){'use strict';
