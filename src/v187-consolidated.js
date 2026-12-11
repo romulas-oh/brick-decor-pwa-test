@@ -153,7 +153,7 @@
   function currentCase(){return S.projects.find(p=>p.id===el('v187_case')?.value);}
   function currentQuote(){return S.quotes.find(q=>q.id===el('v187_quote')?.value);}
   function currentStage(){return el('v187_stage')?.value||'';}
-  const signedMode=()=>['signed','manual'].includes(currentMode());
+  const signedMode=()=>['signed','manual','full'].includes(currentMode());
   const approvedCase=project=>S.quotes.some(q=>q.p===project?.id&&q.status==='Accepted'&&signedPath(q));
   function signedLedger(q){return billing?billing.ledger(q,S.invoices,S.quotes):{ok:false,message:'Signed billing component unavailable. Reload before issuing invoices.'};}
   function setText(id,t){if(el(id))el(id).textContent=t;}
@@ -166,14 +166,16 @@
   function showSignedDetails(){
     const q=currentQuote(),l=signedLedger(q),select=el('v187_stage');
     if(!l.ok){setText('v187_stats',l.message);select.innerHTML='';el('v187_create').disabled=true;el('v187_amount').value='';el('v187_pct').value='';setText('v187_note','No invoice can be issued until the approved basis is verified.');return;}
-    setText('v187_stats',`${l.revision} · Approved contract ${fmt(l.total/100)} · Deposit invoiced ${fmt(l.deposits/100)} · Remaining ${fmt(l.remaining/100)}`);
+    setText('v187_stats',`${l.revision} · Approved contract ${fmt(l.total/100)} · Deposit invoiced ${fmt(l.depositBilled/100)} · Remaining ${fmt(l.remaining/100)}`);
     const prev=select.value;
     select.innerHTML=l.stages.map(st=>`<option value="${escText(st.key)}" ${st.remaining<=0?'disabled':''}>${escText(st.label)} — ${fmt(st.remaining/100)} remaining${st.remaining<=0?' (fully covered)':''}</option>`).join('');
     select.value=l.stages.some(st=>st.key===prev&&st.remaining>0)?prev:l.stages.find(st=>st.remaining>0)?.key||'';
     updateSignedStage();
   }
   function updateSignedStage(){
-    const l=signedLedger(currentQuote()),st=l.ok?l.stages.find(s=>s.key===currentStage()):null,manual=currentMode()==='manual';
+    const l=signedLedger(currentQuote()),st=l.ok?l.stages.find(s=>s.key===currentStage()):null,manual=currentMode()==='manual',full=currentMode()==='full';
+    el('v187_stage_wrap').style.display=manual||full?'none':'block';
+    if(l.ok&&(manual||full)){el('v187_create').disabled=l.remaining<=0;el('v187_amount').value=(l.remaining/100).toFixed(2);el('v187_pct').value=(l.remaining/l.total*100).toFixed(4);el('v187_amount').readOnly=full;el('v187_pct').readOnly=full;el('v187_custom_wrap').style.display=manual?'block':'none';setText('v187_note',full?'Invoice the entire remaining approved contract balance.':'Enter a custom amount, description and reason. Amounts are allocated to outstanding approved stages in order. Maximum '+fmt(l.remaining/100)+'.');return;}
     el('v187_create').disabled=!st||st.remaining<=0;
     el('v187_amount').value=st?(st.remaining/100).toFixed(2):'';
     el('v187_pct').value=st?(st.remaining/l.total*100).toFixed(4):'';
@@ -258,9 +260,9 @@
   function percentChanged(){
     if(currentMode()==='deposit')return;
     const q=currentQuote();if(!q)return;
-    if(signedMode())return;
+    if(signedMode()&&currentMode()!=='manual')return;
     const pct=Number(el('v187_pct')?.value||0);
-    if(el('v187_amount'))el('v187_amount').value=fin.money(Number(qgrand(q)||0)*pct/100).toFixed(2);
+    if(el('v187_amount'))el('v187_amount').value=fin.money(approvedBasis(q)*pct/100).toFixed(2);
   }
   function amountChanged(){
     if(currentMode()==='deposit')return;
@@ -285,7 +287,7 @@
     const defaultMode=qs.some(q=>signedPath(q)&&q.status==='Accepted')?'signed':depositDisabled(initialCase)&&qs.some(q=>!signedPath(q))?'stage':'deposit';
     const typeOptions=`<option value="deposit" ${defaultMode==='deposit'?'selected':''}>Deposit — S$1,000 from any open case</option>`+
       (qs.some(q=>!signedPath(q))?`<option value="stage" ${defaultMode==='stage'?'selected':''}>Legacy Stage / Custom — from sent quotation</option>`:'')+
-      (qs.some(signedPath)?`<option value="signed" ${defaultMode==='signed'?'selected':''}>Follow Signed Quotation Payment Schedule</option><option value="manual">Manual / Custom Invoice — approved stage allocation</option>`:'');
+      (qs.some(signedPath)?`<option value="signed" ${defaultMode==='signed'?'selected':''}>Follow Signed Quotation Payment Schedule</option><option value="manual">Manual / Custom Invoice — across outstanding stages</option><option value="full">Full Outstanding Balance</option>`:'');
     modal(`<h2>Create Customer Invoice</h2>
       <div class="v187InvoicePanel"><b>Collection order:</b> Initial deposit before approval, then approved revision stages. Existing legacy quotations retain their original five-stage workflow. Deposits are included in the contract total, not extra charges.</div>
       <div class="v187InvoiceForm">
@@ -306,7 +308,7 @@
   window.v187CreateInvoice=function(){
     const btn=el('v187_create');if(!btn||btn.disabled)return;
     if(!editorContext||!has('Create Invoice'))return;
-    if(!['deposit','stage','signed','manual'].includes(currentMode()))return toast('Invalid invoice mode.');
+    if(!['deposit','stage','signed','manual','full'].includes(currentMode()))return toast('Invalid invoice mode.');
     const depositMode=currentMode()==='deposit';
     const q=depositMode?null:currentQuote();
     const project=depositMode?currentCase():S.projects.find(p=>p.id===q?.p);
@@ -317,7 +319,7 @@
     const amt=fin.money(amount),due=el('v187_due')?.value,reason=String(el('v187_reason')?.value||'').trim();
     if(!due)return toast('Please select an invoice due date.');
     const caseExisting=caseInvoices(project.id).filter(i=>!fin.isVoided(i));
-    let label,key,pct=0,planned=null,contract=null,revision=null,plannedPct=null;
+    let label,key,pct=0,planned=null,contract=null,revision=null,plannedPct=null,allocations=null;
     if(depositMode){
       if(approvedCase(project))return toast('Use approved revision stages; no separate deposit after approval.');
       if(depositDisabled(project))return toast('This case already has an initial deposit/down-payment invoice.');
@@ -335,7 +337,7 @@
       if(!billing)return toast('Signed billing component unavailable. No invoice issued.');
       const result=billing.authorize(q,S.invoices,S.quotes,{mode,key:currentStage(),amount,label:description,reason});
       if(!result.ok)return toast(result.message);
-      revision=result.revision;key=result.stage.key;label=mode==='manual'?description:result.stage.label;
+      revision=result.revision;key=result.stage.key;label=mode==='manual'?description:mode==='full'?'Full Outstanding Balance':result.stage.label;allocations=result.allocations||null;
       contract=result.total/100;planned=result.stage.cents/100;plannedPct=result.stage.pct;pct=Number((result.amount/result.total*100).toFixed(4));
     }else{
       if(signedPath(q)||approvedCase(project))return toast('Use approved revision billing, not legacy invoicing.');
@@ -363,17 +365,18 @@
       plannedPct:revision?plannedPct:depositMode?null:paymentSchedule(q).find(x=>x.key===currentStage())?.pct??null,
       customAmount:depositMode?fin.cents(amt)!==100000:(key.startsWith('custom:')||fin.cents(amt)!==fin.cents(planned)),
       adjustmentReason:reason,contractAmountAtIssue:contract,billingVersion:revision?'v0.19.5.2':'v0.18.7.1',
-      ...(revision?{bd195Revision:revision,bd195AllocationKey:key,bd195InvoiceMode:currentMode(),customAmount:currentMode()==='manual'}:{})};
+      ...(revision?{bd195Revision:revision,bd195AllocationKey:key,bd195InvoiceMode:currentMode(),customAmount:currentMode()!=='signed',...(allocations?{bd198StageAllocations:allocations}:{})}:{})};
     if(S.invoices.some(i=>i.id===invoice.id))return toast('Invoice number conflict. No invoice created.');
     btn.disabled=true;
-    const oldActivity=Array.isArray(project.activity)?project.activity.slice():project.activity;let persisted=false;
+    const oldActivity=Array.isArray(project.activity)?project.activity.slice():project.activity;const oldInvoices=JSON.parse(JSON.stringify(S.invoices));let persisted=false;
     try{
       S.invoices.push(invoice);
+      if(window.BD198R3)window.BD198R3.onNewInvoice(invoice);
       activity(project,'Customer invoice created',`${invoice.id} · ${invoice.stage} · ${fmt(invoice.amount)}${reason?' · '+reason:''}`);
       save();persisted=true;closeModal();toast('Customer invoice created. Record payment from its invoice row.');
       if(editorContext.caseId){caseSub='invoice';show('cases');}else show('invoices');
       editorContext=null;
-    }catch(error){if(!persisted){const at=S.invoices.indexOf(invoice);if(at>=0)S.invoices.splice(at,1);project.activity=oldActivity;btn.disabled=false;}console.error('Invoice creation failed',error);toast(persisted?'Invoice saved; display refresh failed. Do not recreate it.':'Invoice creation not completed. Please review.');}
+    }catch(error){if(!persisted){S.invoices=oldInvoices;project.activity=oldActivity;btn.disabled=false;}console.error('Invoice creation failed',error);toast(persisted?'Invoice saved; display refresh failed. Do not recreate it.':'Invoice creation not completed. Please review.');}
   };
   newStageInvoice=function(){openInvoice('');};
   newStageInvoiceForCase=function(projectId){openInvoice(projectId);};

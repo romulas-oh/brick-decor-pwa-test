@@ -113,7 +113,7 @@ html,body{max-width:100%;overflow-x:hidden}.content{min-width:0}.card,.soft,.bar
   }
 }
 
-</style><link rel="stylesheet" href="./src/v185-scope-modal.css?v=bd198pagesr2"><script src="./src/v1861-url-clean.js?v=bd198pagesr2"></script><link rel="stylesheet" href="./src/v187-consolidated.css?v=bd198pagesr2">
+</style><link rel="stylesheet" href="./src/v185-scope-modal.css?v=bd198pagesr3"><script src="./src/v1861-url-clean.js?v=bd198pagesr3"></script><link rel="stylesheet" href="./src/v187-consolidated.css?v=bd198pagesr3">
 </head><body><div id="app"></div><div id="modal" class="modal"><div class="box"><div id="mb"></div></div></div><div id="toast" class="toast"></div><script>
 const $=id=>document.getElementById(id),money=n=>'$'+Number(n||0).toLocaleString('en-SG',{minimumFractionDigits:2,maximumFractionDigits:2}),money0=n=>'$'+Number(n||0).toLocaleString('en-SG',{maximumFractionDigits:0}),today=()=>new Date().toISOString().slice(0,10),uid=p=>p+'-'+Math.random().toString(36).slice(2,8).toUpperCase(),days=(a,b=today())=>a?Math.floor((new Date(b)-new Date(a))/(86400000)):0,esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
 const NAV=[['dashboard','Dashboard'],['notifications','Notifications'],['companies','Companies'],['cases','Clients / Cases'],['quotation','Quotation'],['projects','Project Costing'],['invoices','Invoices & Payments'],['po','PO / Supplier Aging'],['profit','Profit & Commission'],['master','Master Data'],['users','Users & Access']];
@@ -1611,6 +1611,8 @@ async function v11Boot(){
   saveUser=function(id){
     const role=$('eu_role').value,data={id:id||uid('U'),name:$('eu_name').value,email:$('eu_email').value,role,commissionDefaultPct:+$('eu_comm_pct').value||0,co:$('eu_all').checked?['ALL']:[...document.querySelectorAll('.eu_co:checked')].map(x=>x.value),vis:$('eu_vis').value,closed:$('eu_closed').value==='Yes',commAll:$('eu_comm').value==='All',perms:[...document.querySelectorAll('.eu_perm:checked')].map(x=>x.value)};if(id)Object.assign(S.users.find(x=>x.id===id),data);else S.users.push(data);S.audit.push({date:new Date().toLocaleString(),by:user().name,action:id?'Updated user access':'Created user',detail:data.name+' / '+data.role+' / '+data.commissionDefaultPct+'%'});closeModal();show('users');
   };
+
+  window.BD198OriginalLocalUsers={page:P.users,edit:editUser,save:saveUser};
 
   // ---------------------------------------------------------------------------
   // Customer invoice amount can be manually keyed instead of fixed 10/45/40/5.
@@ -3333,7 +3335,7 @@ async function v11Boot(){
 })();
 </script>
 
-<script src="./src/v185-scope-modal.js?v=bd198pagesr2"></script>
-<script src="./src/v186-auth-onboarding.js?v=bd198pagesr2"></script><script src="./src/v187-finance-core.js?v=bd198pagesr2"></script><script src="./src/v195-signed-invoice-core.js?v=bd198pagesr2"></script><script src="./src/v187-consolidated.js?v=bd198pagesr2"></script><script src="./src/v188-quotation-defaults.js?v=bd198pagesr2"></script><script src="./src/v189-invoice-permissions.js?v=bd198pagesr2"></script><script src="./src/v190-staff-auth.js?v=bd198pagesr2"></script><script src="./src/v192-quote-presentation.js?v=bd198pagesr2"></script><script src="./src/v1921-warranty-guard.js?v=bd198pagesr2"></script><script src="./src/v193-quotation-loa.js?v=bd198pagesr2"></script><script src="./src/v195-payment-plan.js?v=bd198pagesr2"></script><script src="./src/v196-case-quotation.js?v=bd198pagesr2"></script><script src="./src/v197-handover.js?v=bd198pagesr2"></script><script src="./src/v198-suppliers.js?v=bd198pagesr2"></script>
+<script src="./src/v185-scope-modal.js?v=bd198pagesr3"></script>
+<script src="./src/v186-auth-onboarding.js?v=bd198pagesr3"></script><script src="./src/v187-finance-core.js?v=bd198pagesr3"></script><script src="./src/v195-signed-invoice-core.js?v=bd198pagesr3"></script><script src="./src/v187-consolidated.js?v=bd198pagesr3"></script><script src="./src/v188-quotation-defaults.js?v=bd198pagesr3"></script><script src="./src/v189-invoice-permissions.js?v=bd198pagesr3"></script><script src="./src/v190-staff-auth.js?v=bd198pagesr3"></script><script src="./src/v192-quote-presentation.js?v=bd198pagesr3"></script><script src="./src/v1921-warranty-guard.js?v=bd198pagesr3"></script><script src="./src/v193-quotation-loa.js?v=bd198pagesr3"></script><script src="./src/v195-payment-plan.js?v=bd198pagesr3"></script><script src="./src/v196-case-quotation.js?v=bd198pagesr3"></script><script src="./src/v197-handover.js?v=bd198pagesr3"></script><script src="./src/v198-suppliers.js?v=bd198pagesr3"></script>
 <script>if($('modal'))$('modal').onclick=e=>{if(e.target.id=='modal')closeModal()};
-</script><script src="./src/v198-trial-master.js?v=bd198pagesr2"></script><script src="./src/v198-trial-local.js?v=bd198pagesr2"></script></body></html>
+</script><script src="./src/v198-trial-master.js?v=bd198pagesr3"></script><script src="./src/v198-r3-payments.js?v=bd198pagesr3"></script><script src="./src/v198-r3-ui.js?v=bd198pagesr3"></script><script src="./src/v198-trial-local.js?v=bd198pagesr3"></script></body></html>

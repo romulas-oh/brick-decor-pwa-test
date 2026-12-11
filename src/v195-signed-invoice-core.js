@@ -37,23 +37,29 @@ function ledger(q,invoices,quotes){
    if(isDeposit(i)&&!i.bd195Revision){deposits+=n;if(++depositCount>1)return fail('Multiple initial deposits require reconciliation.');continue;}
    // Never guess the allocation of old/other-quotation or unallocated invoices.
    if(i.quoteId!==q.id||i.bd195Revision!==b.revision)return fail('Existing invoices are not mapped to this approved revision. Reconciliation required.');
-   const st=stages.find(s=>s.key===i.bd195AllocationKey);
-   if(!st||i.paymentStageKey!==st.key)return fail('Existing invoice has an unknown allocation. Reconciliation required.');
-   st.billed+=n;
+   if(i.bd198StageAllocations!==undefined){
+     if(!['manual','full'].includes(i.bd195InvoiceMode)||i.paymentStageKey!=='bd198_multi'||i.bd195AllocationKey!=='bd198_multi'||!Array.isArray(i.bd198StageAllocations)||!i.bd198StageAllocations.length)return fail('Invalid multi-stage invoice.');
+     let allocated=0;const seen=new Set();for(const a of i.bd198StageAllocations){const st=stages.find(s=>s.key===a.key);if(!st||seen.has(a.key)||!Number.isSafeInteger(a.cents)||a.cents<=0)return fail('Invalid multi-stage allocation.');seen.add(a.key);allocated+=a.cents;st.billed+=a.cents;}if(allocated!==n)return fail('Multi-stage invoice does not reconcile.');
+   }else{const st=stages.find(s=>s.key===i.bd195AllocationKey);if(!st||i.paymentStageKey!==st.key)return fail('Existing invoice has an unknown allocation. Reconciliation required.');st.billed+=n;}
  }
  if(billed>b.total)return fail('Existing invoices exceed the approved contract.');
  // Apply the actual already-INVOICED deposit to earliest milestones, never add it on top.
  let offset=deposits;for(const st of stages){st.credited=Math.min(offset,st.cents);offset-=st.credited;st.remaining=st.cents-st.credited-st.billed;if(st.remaining<0)return fail('A stage is over-invoiced. Reconciliation required.');}
  if(offset!==0||stages.reduce((n,s)=>n+s.remaining,0)!==b.total-billed)return fail('Stage allocation does not reconcile.');
- return {...b,stages,deposits,billed,remaining:b.total-billed};
+ return {...b,stages,deposits,depositBilled:deposits+(stages.find(s=>s.key==='deposit')?.billed||0),billed,remaining:b.total-billed};
 }
 function authorize(q,invoices,quotes,input){
  const l=ledger(q,invoices,quotes);if(!l.ok)return l;
- const st=l.stages.find(s=>s.key===input.key),n=cents(input.amount);
- if(!st||n===null||n<=0||n>st.remaining||n>l.remaining)return fail('Amount exceeds available approved stage balance or is invalid.');
- if(input.mode==='signed'&&n!==st.remaining)return fail('Signed schedule invoice must equal the remaining stage balance.');
- if(input.mode==='manual'&&(String(input.label||'').trim().length<3||String(input.reason||'').trim().length<3))return fail('Manual invoices require a description and adjustment reason.');
- if(!['signed','manual'].includes(input.mode))return fail('Unknown invoice mode.');
+ const n=cents(input.amount);
+ if(n===null||n<=0||n>l.remaining)return fail('Amount exceeds the remaining approved contract balance or is invalid.');
+ if(input.mode==='manual'||input.mode==='full'){
+   if(input.mode==='manual'&&(String(input.label||'').trim().length<3||String(input.reason||'').trim().length<3))return fail('Manual invoices require a description and adjustment reason.');
+   if(input.mode==='full'&&n!==l.remaining)return fail('Full balance invoice must equal the remaining contract balance.');
+   let left=n;const allocations=[];for(const st of l.stages){const take=Math.min(left,st.remaining);if(take>0)allocations.push({key:st.key,cents:take});left-=take;}if(left)return fail('Unable to allocate invoice to approved stages.');
+   return {...l,stage:{key:'bd198_multi',label:'Approved outstanding stages',cents:n,pct:n/l.total*100},amount:n,allocations};
+ }
+ if(input.mode!=='signed')return fail('Unknown invoice mode.');
+ const st=l.stages.find(s=>s.key===input.key);if(!st||n!==st.remaining)return fail('Signed schedule invoice must equal the remaining stage balance.');
  return {...l,stage:st,amount:n};
 }
 const api={cents,requiresSigned,basis,ledger,authorize};root.BD195Billing=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;

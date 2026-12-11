@@ -10,11 +10,10 @@ generateCustomerLink=blocked;
 window.v14CreateDocumentEsign=blocked;
 window.v11SignOut=blocked;
 const base=layout;
-layout=function(){base.apply(this,arguments);const n=document.querySelector('.side .note');if(n)n.innerHTML='<b>v0.19.8 Customer Trial R2</b><br>TEST ONLY — local browser storage. No shared data, real account security or live customer signing. Use fictional transactions only. Do not share private master data.';};
+layout=function(){base.apply(this,arguments);const n=document.querySelector('.side .note');if(n)n.innerHTML='<b>v0.19.8 Customer Trial R3</b><br>TEST ONLY — local browser storage. No shared data, real account security or cross-device signing. Use fictional transactions only. Do not share private master data.';};
 P.users=()=>head('Users & Access','Demo roles only — actual staff login and permissions will be connected after approval.','Users')+'<div class="warnbox">Use the existing user selector to switch demo roles. These are simulations, not confidential access controls.</div>';
 // Keep all role switching and original local business handlers; do not fake server confirmations.
-const baseSave=save;
-save=function(){try{return baseSave.apply(this,arguments);}catch(e){toast('Local save failed. Browser storage may be full. Do not close or refresh until data is exported.');throw e;}};
-if(new URLSearchParams(location.search).has('sign')||new URLSearchParams(location.search).has('docsign')){document.body.textContent='Customer trial: remote signing is disabled. Return to the main trial URL.';return;}
-try{window.BD198TrialMaster.install();v11RestoreAppBody();show('dashboard');document.title='Brick & Decor v0.19.8 Customer Trial R2';}catch(e){console.error(e);document.body.textContent='TRIAL STARTUP FAILED: '+e.message;}
+const baseSave=save,key='bd-v198-customer-trial-r1';let last=localStorage.getItem(key),resetting=false;const originalReset=reset;reset=function(){if(localStorage.getItem(key)!==last)return toast('Another tab changed trial data. Refresh before resetting.');resetting=true;try{return originalReset.apply(this,arguments);}finally{resetting=false;}};
+save=function(){try{if(localStorage.getItem(key)!==last&&!(resetting&&localStorage.getItem(key)===null))throw Error('Another tab changed trial data. Refresh before saving.');const result=baseSave.apply(this,arguments);last=localStorage.getItem(key);return result;}catch(e){if($('toast'))toast('Local save failed: '+e.message);throw e;}};
+try{window.BD198TrialMaster.install();window.BD198R3.install();const params=new URLSearchParams(location.search);if(params.has('docsign')){document.body.textContent='Cross-device document signing is deferred. Return to the main trial URL.';return;}if(params.has('sign')){window.BD198R3.renderSign(params.get('sign'));return;}v11RestoreAppBody();show('dashboard');document.title='Brick & Decor v0.19.8 Customer Trial R3';}catch(e){console.error(e);document.body.textContent='TRIAL STARTUP FAILED: '+e.message;}
 })();
