@@ -62,11 +62,11 @@
 
   // The original base() applies access/filter rules. Sort the filtered results,
   // not the source arrays, to avoid changing persisted order or quotation scope.
-  window.v187NewestCaseQuotes = fin.newestFirst;
+  window.v187NewestCaseQuotes = v10SortLatest;
   const originalBase = base;
-  base = function (rows,projector) { return fin.newestFirst(originalBase(rows,projector)); };
+  base = function (rows,projector) { return v10SortLatest(originalBase(rows,projector)); };
   const originalInvTable = invTable;
-  invTable = function(rows,context) { return originalInvTable(fin.newestFirst(rows),context); };
+  invTable = function(rows,context) { return originalInvTable(v10SortLatest(rows),context); };
 
   // Turn the original first-10% stage into two collection events:
   // $1,000 at confirmation, then the unpaid remainder of the first 10%.
