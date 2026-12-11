@@ -3308,7 +3308,7 @@ async function v11Boot(){
 (function(){
   let v183ReturnY=0;
   const v183Remember=()=>{v183ReturnY=window.scrollY||document.documentElement.scrollTop||0;};
-  const v183Restore=(delay=110)=>setTimeout(()=>window.scrollTo({top:v183ReturnY,left:0,behavior:'auto'}),delay);
+  const v183Restore=(delay=110)=>setTimeout(()=>{if(matchMedia('(max-width:900px)').matches&&document.getElementById('v182_scope_host'))return;window.scrollTo({top:v183ReturnY,left:0,behavior:'auto'});},delay);
 
   // Keep the user's place in a long quotation. v0.18.2 intentionally moved the
   // editor to the top of the quotation; v0.18.3 turns it into a viewport drawer
@@ -5596,4 +5596,72 @@ save=function(){try{if(localStorage.getItem(key)!==last&&!(resetting&&localStora
 try{for(const name of ['BD198TrialMaster','BD198R3']){if(typeof window[name]?.install!=='function')throw Error('Required startup module '+name+' did not initialise'+(window.BD198StartupError?' — '+window.BD198StartupError:''));}window.BD198TrialMaster.install();window.BD198R3.install();const params=new URLSearchParams(location.search);if(params.has('docsign')){document.body.textContent='Cross-device document signing is deferred. Return to the main trial URL.';return;}if(params.has('sign')){window.BD198R3.renderSign(params.get('sign'));return;}v11RestoreAppBody();show('dashboard');document.title='Brick & Decor v0.19.8 Customer Trial R3';}catch(e){console.error(e);document.body.textContent='TRIAL STARTUP FAILED: '+e.message;}
 })();
 
-</script></body></html>
+</script><style id="bd198-mobile-quotation-css">
+/* Mobile presentation only; the A4 print renderer and desktop rules are unchanged. */
+@media screen and (max-width:900px){
+  html.bd198-mobile-quote{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .bd198-mobile-quote .main,.bd198-mobile-quote .content{width:100%;max-width:100%;min-width:0}
+  .bd198-mobile-quote .content{padding-bottom:calc(86px + env(safe-area-inset-bottom,0px))}
+  .bd198-mobile-quote .content .grid.sidegrid{grid-template-columns:minmax(0,1fr)!important;width:100%;max-width:100%;min-width:0}
+  .bd198-mobile-quote .content .grid.sidegrid > *{min-width:0;max-width:100%}
+  .bd198-mobile-quote .content .wrap{max-width:100%;min-width:0;overflow-x:auto}
+  .bd198-mobile-quote .content .quoteMeta{grid-template-columns:minmax(0,1fr)!important}
+  .bd198-mobile-quote .v14BuilderSection,.bd198-mobile-quote .v14BuilderArea,.bd198-mobile-quote .v14BuilderLine,.bd198-mobile-quote .v14CombinedCard,.bd198-mobile-quote .v15StandardLine,.bd198-mobile-quote .quoteMeta{max-width:100%;min-width:0;overflow-wrap:anywhere}
+  .bd198-mobile-quote .v14BuilderSectionHead,.bd198-mobile-quote .v14BuilderAreaHead,.bd198-mobile-quote .v14CombinedHead{flex-wrap:wrap;min-width:0;gap:8px}
+  .bd198-mobile-quote .v14BuilderSectionHead > div,.bd198-mobile-quote .v14CombinedHead > div{min-width:0;max-width:100%}
+  .bd198-mobile-quote .v14BuilderSectionHead .actions,.bd198-mobile-quote .v14BuilderLine .actions{margin-top:0;flex-wrap:wrap;max-width:100%;gap:6px}
+  .bd198-mobile-quote .v14BuilderLine,.bd198-mobile-quote .v15StandardLine{grid-template-columns:minmax(0,1fr)!important}
+  .bd198-mobile-quote .v14BuilderLine > *,.bd198-mobile-quote .v15StandardLine > *{min-width:0;max-width:100%}
+  .bd198-mobile-quote .v14BuilderAmount{text-align:left}
+  .bd198-mobile-quote .content input,.bd198-mobile-quote .content select,.bd198-mobile-quote .content textarea{font-size:16px!important;max-width:100%;min-width:0}
+  .v183FloatAdd{bottom:calc(14px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 24px)}
+  body.bd198-mobile-dialog .v183FloatAdd{display:none!important;pointer-events:none!important}
+  body:has(#modal.show) .v183FloatAdd,body:has(#v182_scope_host) .v183FloatAdd{display:none!important;pointer-events:none!important}
+  #v182_scope_host{position:fixed!important;inset:auto!important;top:var(--bd198-vv-top,0px)!important;left:var(--bd198-vv-left,0px)!important;width:var(--bd198-vv-width,100%)!important;height:var(--bd198-vv-height,100dvh)!important;display:flex!important;align-items:center!important;justify-content:center!important;padding:8px!important;box-sizing:border-box!important;overflow:hidden!important;touch-action:auto!important;overscroll-behavior:contain;z-index:1900!important}
+  #v182_scope_host > .v182ScopeEditor{position:relative!important;inset:auto!important;transform:none!important;zoom:1!important;flex:0 1 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;max-height:100%!important;overflow:auto!important;overscroll-behavior:contain;touch-action:pan-y!important;box-sizing:border-box!important;margin:0!important;padding:0!important;border-radius:12px!important;-webkit-overflow-scrolling:touch;scroll-padding-top:72px;scroll-padding-bottom:24px}
+  #v182_scope_host .v182ScopeEditor > .sectionToolbar{position:sticky!important;top:0!important;display:flex!important;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px!important;margin:0!important;z-index:50!important}
+  #v182_scope_host .v182ScopeEditor > .sectionToolbar > div{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+  #v182_scope_host .v182ScopeEditor > .sectionToolbar > button{flex:0 0 auto;min-width:44px;min-height:44px}
+  #v182_scope_host .v182ScopeEditor > :not(.sectionToolbar):not(.v182ScopeActions){margin-left:12px!important;margin-right:12px!important;min-width:0;max-width:calc(100% - 24px)}
+  #v182_scope_host .v182ScopeEditor .v182ScopeTop,#v182_scope_host .v182ScopeEditor .v182CombinedBox,#v182_scope_host .v182ScopeEditor .v182MainFields,#v182_scope_host .v182ScopeEditor .v182NumberFields{grid-template-columns:minmax(0,1fr)!important;min-width:0}
+  #v182_scope_host .v182ScopeEditor .v182ScopeRows,#v182_scope_host .v182ScopeEditor .v182ScopeRow,#v182_scope_host .v182ScopeEditor .field,#v182_scope_host .v182ScopeEditor .bd196-red-tools{min-width:0!important;max-width:100%!important}
+  #v182_scope_host .v182ScopeEditor .v182ScopeRowTop,#v182_scope_host .v182ScopeEditor .v182ItemsToolbar{flex-wrap:wrap;gap:8px;min-width:0}
+  #v182_scope_host .v182ScopeEditor input,#v182_scope_host .v182ScopeEditor select,#v182_scope_host .v182ScopeEditor textarea{font-size:16px!important;line-height:1.45!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:44px;box-sizing:border-box!important;scroll-margin:12px 0}
+  #v182_scope_host .v182ScopeEditor textarea{min-height:86px!important;resize:vertical}
+  #v182_scope_host .v182ScopeEditor .v182ServiceResults{position:relative!important;top:auto!important;max-height:220px!important;overflow:auto!important;max-width:100%}
+  #v182_scope_host .v182ScopeEditor > .v182ScopeActions{position:static!important;display:flex!important;flex-wrap:wrap;gap:8px;margin:12px 0 0!important;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))!important}
+  #v182_scope_host .v182ScopeEditor > .v182ScopeActions button{flex:1 1 auto;min-height:44px;min-width:0;white-space:normal}
+  /* Native editing avoids iOS caret/selection mismatch with the coloured text mirror. */
+  #v182_scope_host .bd196-painted textarea:focus,#modal .bd196-painted textarea:focus{color:#111827!important;-webkit-text-fill-color:#111827!important;background:#fff!important;caret-color:#111827!important}
+  #v182_scope_host .bd196-painted:focus-within .bd196-editor-ink,#modal .bd196-painted:focus-within .bd196-editor-ink{visibility:hidden!important}
+  #v182_scope_host .bd196-painted textarea:focus::selection,#modal .bd196-painted textarea:focus::selection{color:#111827!important;background:rgba(37,99,235,.25)!important}
+  #modal.bd198-quote-preview{padding:8px!important;z-index:1800!important}
+  #modal.bd198-quote-preview > .box{width:100%!important;max-width:100%!important;min-width:0!important;max-height:calc(100dvh - 16px)!important;padding:8px!important;overflow:auto!important;border-radius:14px!important;box-sizing:border-box!important;overscroll-behavior:contain}
+  #modal.bd198-quote-preview #mb,#modal.bd198-quote-preview .v16ModalInner{min-width:0;max-width:100%}
+  #modal.bd198-quote-preview .v16StickyPreviewActions{top:-8px!important;flex-wrap:wrap;gap:6px;margin:0 0 8px!important;padding:8px 44px 8px 2px!important}
+  #modal.bd198-quote-preview .v16StickyPreviewActions .btn{min-height:44px;white-space:normal;max-width:100%;font-size:14px}
+  #modal.bd198-quote-preview .v16ModalX{margin:0 0 4px 4px!important;top:0!important}
+  #modal.bd198-quote-preview .previewPaper{box-sizing:border-box!important;width:760px!important;max-width:none!important;min-width:0!important;padding:24px!important;zoom:var(--bd198-paper-scale,.45);margin:0 auto 12px!important;overflow:visible!important}
+  #modal.bd198-quote-preview .previewPaper .v14DocumentRoot,#modal.bd198-quote-preview .previewPaper .v17QuoteDocument,#modal.bd198-quote-preview .previewPaper .v193Letter{max-width:100%!important;min-width:0!important;overflow-wrap:anywhere}
+  #modal.bd198-quote-preview .previewPaper table{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+  #modal.bd198-quote-preview .previewPaper .v14QuoteInfo,#modal.bd198-quote-preview .previewPaper .v17Info,#modal.bd198-quote-preview .previewPaper .v14PrintFrame{width:100%!important;table-layout:fixed!important}
+  #modal.bd198-quote-preview .previewPaper img{max-width:100%;height:auto}
+}
+</style>
+<script id="bd198-mobile-quotation-js">
+(function(){'use strict';
+  const mobile=matchMedia('(max-width:900px)');let frame=0;
+  function sync(){frame=0;const body=document.body,root=document.documentElement;if(!body)return;
+    const host=document.getElementById('v182_scope_host'),modal=document.getElementById('modal'),open=!!modal?.classList.contains('show'),quote=!!document.querySelector('#app .quoteMeta');
+    root.classList.toggle('bd198-mobile-quote',mobile.matches&&quote);
+    body.classList.toggle('bd198-mobile-dialog',mobile.matches&&(!!host||open));
+    if(host&&mobile.matches){const v=window.visualViewport;const w=v?.width||innerWidth,h=v?.height||innerHeight;host.style.setProperty('--bd198-vv-width',w+'px');host.style.setProperty('--bd198-vv-height',h+'px');host.style.setProperty('--bd198-vv-left',(v?.offsetLeft||0)+'px');host.style.setProperty('--bd198-vv-top',(v?.offsetTop||0)+'px');}
+    const isQuote=!!(open&&modal.querySelector('.previewPaper .v14DocumentRoot,.previewPaper .v17QuoteDocument,.previewPaper.v195LoaPaper'));
+    if(modal){modal.classList.toggle('bd198-quote-preview',mobile.matches&&isQuote);if(mobile.matches&&isQuote){const inner=modal.querySelector('.v16ModalInner');if(inner){const available=inner.clientWidth;for(const p of inner.querySelectorAll('.previewPaper')){const width=Math.max(760,p.scrollWidth);p.style.setProperty('--bd198-paper-scale',String(Math.min(1,Math.max(.1,(available-2)/width))));}}}else{for(const p of modal.querySelectorAll('.previewPaper'))p.style.removeProperty('--bd198-paper-scale');}}
+  }
+  const schedule=()=>{if(!frame)frame=requestAnimationFrame(sync);};
+  new MutationObserver(schedule).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('resize',schedule,{passive:true});window.visualViewport?.addEventListener('scroll',schedule,{passive:true});mobile.addEventListener?.('change',schedule);document.addEventListener('focusin',schedule);document.addEventListener('focusout',schedule);schedule();
+})();
+</script>
+</body></html>
